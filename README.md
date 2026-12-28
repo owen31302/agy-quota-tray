@@ -4,7 +4,7 @@ Track Antigravity weekly model quotas in the Pop!_OS COSMIC system tray.
 
 The indicator uses Python 3, GTK 3, AyatanaAppIndicator3, and Cairo.
 
-![Antigravity quota tray on COSMIC showing 34.3% remaining and the reset countdown](docs/screenshot.jpg)
+![Antigravity quota tray on COSMIC showing 34.3% remaining and the reset countdown](docs/agy-tray-menu.jpg)
 
 ## Features
 
