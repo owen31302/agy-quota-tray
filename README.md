@@ -4,7 +4,7 @@ Track Antigravity weekly model quotas in the Pop!_OS COSMIC system tray.
 
 The indicator uses Python 3, GTK 3, AyatanaAppIndicator3, and Cairo.
 
-![agy-quota-tray screenshot](docs/screenshot.jpg)
+![Antigravity quota tray on COSMIC showing 34.3% remaining and the reset countdown](docs/screenshot.jpg)
 
 ## Features
 
@@ -13,7 +13,7 @@ The indicator uses Python 3, GTK 3, AyatanaAppIndicator3, and Cairo.
   - Green (`#4ade80`): `> 35%` remaining
   - Amber (`#fbbf24`): `16% – 35%` remaining
   - Red (`#ff4d4f`): `≤ 15%` remaining
-- **Auto-refresh**: Polls `agy usage --json` in a background thread every 5 minutes (plus a manual **Refresh now** menu item).
+- **Auto-refresh**: Polls `agy usage --json` in a background thread every 5 minutes The **Refresh now** menu item also shows the last successful refresh time.
 - **Zero extra Python packages** on Pop!_OS / Ubuntu desktops with GTK 3, AyatanaAppIndicator3, and `pycairo` installed.
 
 ## Requirements

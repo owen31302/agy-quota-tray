@@ -197,10 +197,6 @@ class QuotaTrayApp:
         self.sep_top = Gtk.SeparatorMenuItem()
         self.menu.append(self.sep_top)
 
-        self.updated_item = Gtk.MenuItem(label="Last updated: --")
-        self.updated_item.set_sensitive(False)
-        self.menu.append(self.updated_item)
-
         self.refresh_item = Gtk.MenuItem(label="Refresh now")
         self.refresh_item.connect("activate", self.on_refresh_clicked)
         self.menu.append(self.refresh_item)
@@ -236,8 +232,6 @@ class QuotaTrayApp:
     def _apply_result(self, items: list[dict], error: str | None) -> bool:
         self._busy = False
         self.refresh_item.set_sensitive(True)
-        now_str = dt.datetime.now().strftime("%H:%M:%S")
-        self.updated_item.set_label(f"Last updated: {now_str}")
 
         self._clear_details()
 
@@ -249,6 +243,8 @@ class QuotaTrayApp:
             return False
 
         self.status_item.hide()
+        now_str = dt.datetime.now().strftime("%H:%M:%S")
+        self.refresh_item.set_label(f"Refresh now · Last successful {now_str}")
 
         valid_pcts = [it["percent"] for it in items if it["percent"] is not None]
         primary_pct = min(valid_pcts) if valid_pcts else None
@@ -269,8 +265,11 @@ class QuotaTrayApp:
 
         insert_pos = 0
         for it in items:
-            pct_str = f"{it['percent']:.1f}%" if it["percent"] is not None else "N/A"
-            line1 = Gtk.MenuItem(label=f"{it['group']}: {pct_str}")
+            pct = it["percent"]
+            quota_label = f"{pct:.1f}% left" if pct is not None else "Remaining unknown"
+            if len(items) > 1:
+                quota_label = f"{it['group']} · {quota_label}"
+            line1 = Gtk.MenuItem(label=quota_label)
             line1.set_sensitive(False)
             self.menu.insert(line1, insert_pos)
             self.detail_items.append(line1)
@@ -278,7 +277,8 @@ class QuotaTrayApp:
 
             if it["reset_time"]:
                 countdown = format_countdown(it["reset_time"])
-                line2 = Gtk.MenuItem(label=f"  └ Resets in: {countdown}")
+                reset_label = countdown if countdown == "Resetting soon" else f"Resets in {countdown}"
+                line2 = Gtk.MenuItem(label=reset_label)
                 line2.set_sensitive(False)
                 self.menu.insert(line2, insert_pos)
                 self.detail_items.append(line2)
