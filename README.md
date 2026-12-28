@@ -1,6 +1,8 @@
 # agy-quota-tray
 
-A lightweight Linux system tray indicator for **Antigravity (`agy`)** weekly model quotas, designed for **COSMIC / Wayland** desktops using **Python 3 + GTK 3 + AyatanaAppIndicator3 + Cairo**.
+Track Antigravity weekly model quotas in the Pop!_OS COSMIC system tray.
+
+The indicator uses Python 3, GTK 3, AyatanaAppIndicator3, and Cairo.
 
 ![agy-quota-tray screenshot](docs/screenshot.jpg)
 
