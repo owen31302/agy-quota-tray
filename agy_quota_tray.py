@@ -27,24 +27,11 @@ from gi.repository import GLib, Gtk  # noqa: E402
 APP_ID = "antigravity-quota-tray"
 REFRESH_INTERVAL_SEC = 300  # 5 minutes
 AGY_TIMEOUT_SEC = 30
-SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-DEFAULT_CONFIG_PATH = os.path.join(SCRIPT_DIR, "accounts.json")
+ICON_DIR = os.path.join(tempfile.gettempdir(), "agy-quota-tray-icons")
 
 
 def find_agy() -> str:
     return shutil.which("agy") or "/home/owen/.local/bin/agy"
-
-
-def load_accounts() -> list[dict]:
-    if os.path.exists(DEFAULT_CONFIG_PATH):
-        try:
-            with open(DEFAULT_CONFIG_PATH, "r", encoding="utf-8") as f:
-                data = json.load(f)
-            if isinstance(data, list) and data:
-                return data
-        except Exception:
-            pass
-    return [{"email": "default", "label": "default", "home": None}]
 
 
 def format_countdown(reset_iso: str) -> str:
@@ -67,21 +54,14 @@ def format_countdown(reset_iso: str) -> str:
         return reset_iso
 
 
-def fetch_usage(home_override: str | None = None) -> tuple[list[dict], str | None]:
+def fetch_usage() -> tuple[list[dict], str | None]:
     agy_bin = find_agy()
-    env = os.environ.copy()
-    if home_override:
-        expanded = os.path.expanduser(home_override)
-        env["HOME"] = expanded
-        if not os.path.isdir(expanded):
-            return [], "尚未設定/登入（目錄不存在）"
     try:
         proc = subprocess.run(
             [agy_bin, "usage", "--json"],
             capture_output=True,
             text=True,
             timeout=AGY_TIMEOUT_SEC,
-            env=env,
             check=False,
         )
     except Exception as exc:
@@ -120,9 +100,6 @@ def fetch_usage(home_override: str | None = None) -> tuple[list[dict], str | Non
                 }
             )
     return items, None
-
-
-ICON_DIR = os.path.join(tempfile.gettempdir(), "agy-quota-tray-icons")
 
 
 def _hex_to_rgb(hex_color: str) -> tuple[float, float, float]:
@@ -254,7 +231,7 @@ class QuotaTrayApp:
             self.menu.remove(item)
         self.detail_items.clear()
 
-    def _apply_result(self, results: list[dict]) -> bool:
+    def _apply_result(self, items: list[dict], error: str | None) -> bool:
         self._busy = False
         self.refresh_item.set_sensitive(True)
         now_str = dt.datetime.now().strftime("%H:%M:%S")
@@ -262,20 +239,19 @@ class QuotaTrayApp:
 
         self._clear_details()
 
-        all_pcts: list[float] = []
-        for entry in results:
-            for it in entry["items"]:
-                if it["percent"] is not None:
-                    all_pcts.append(it["percent"])
-
-        if not all_pcts:
+        if error or not items:
             self.indicator.set_label("", "")
             self._set_ring_icon(None, "!", "#f59e0b", "Quota Error")
-            self.status_item.set_label("無法取得任何帳號額度")
+            self.status_item.set_label(error or "無可用額度資訊")
             self.status_item.show()
-        else:
-            self.status_item.hide()
-            primary_pct = min(all_pcts)
+            return False
+
+        self.status_item.hide()
+
+        valid_pcts = [it["percent"] for it in items if it["percent"] is not None]
+        primary_pct = min(valid_pcts) if valid_pcts else None
+
+        if primary_pct is not None:
             pct_text = f"{primary_pct:.0f}"
             if primary_pct <= 15:
                 color, desc = "#ff4d4f", "Low Quota"
@@ -285,42 +261,25 @@ class QuotaTrayApp:
                 color, desc = "#4ade80", "Quota OK"
             self.indicator.set_label("", "")
             self._set_ring_icon(primary_pct, pct_text, color, desc)
+        else:
+            self.indicator.set_label("", "")
+            self._set_ring_icon(None, "?", "#94a3b8", "Quota Unknown")
 
         insert_pos = 0
-        for idx, entry in enumerate(results):
-            header = Gtk.MenuItem(label=entry["email"])
-            header.set_sensitive(False)
-            self.menu.insert(header, insert_pos)
-            self.detail_items.append(header)
+        for it in items:
+            pct_str = f"{it['percent']:.1f}%" if it["percent"] is not None else "N/A"
+            line1 = Gtk.MenuItem(label=f"{it['group']}: {pct_str}")
+            line1.set_sensitive(False)
+            self.menu.insert(line1, insert_pos)
+            self.detail_items.append(line1)
             insert_pos += 1
 
-            if entry["error"] or not entry["items"]:
-                err_item = Gtk.MenuItem(label=f"  └ {entry['error'] or '無可用額度資訊'}")
-                err_item.set_sensitive(False)
-                self.menu.insert(err_item, insert_pos)
-                self.detail_items.append(err_item)
-                insert_pos += 1
-            else:
-                for it in entry["items"]:
-                    pct_str = f"{it['percent']:.1f}%" if it["percent"] is not None else "N/A"
-                    line1 = Gtk.MenuItem(label=f"  ├ {it['group']}: {pct_str}")
-                    line1.set_sensitive(False)
-                    self.menu.insert(line1, insert_pos)
-                    self.detail_items.append(line1)
-                    insert_pos += 1
-
-                    if it["reset_time"]:
-                        countdown = format_countdown(it["reset_time"])
-                        line2 = Gtk.MenuItem(label=f"  └ 重置倒數: {countdown}")
-                        line2.set_sensitive(False)
-                        self.menu.insert(line2, insert_pos)
-                        self.detail_items.append(line2)
-                        insert_pos += 1
-
-            if idx < len(results) - 1:
-                sep = Gtk.SeparatorMenuItem()
-                self.menu.insert(sep, insert_pos)
-                self.detail_items.append(sep)
+            if it["reset_time"]:
+                countdown = format_countdown(it["reset_time"])
+                line2 = Gtk.MenuItem(label=f"  └ 重置倒數: {countdown}")
+                line2.set_sensitive(False)
+                self.menu.insert(line2, insert_pos)
+                self.detail_items.append(line2)
                 insert_pos += 1
 
         self.menu.show_all()
@@ -333,18 +292,8 @@ class QuotaTrayApp:
         self.refresh_item.set_sensitive(False)
 
         def worker() -> None:
-            accounts = load_accounts()
-            results: list[dict] = []
-            for acct in accounts:
-                items, err = fetch_usage(acct.get("home"))
-                results.append(
-                    {
-                        "email": acct.get("email") or acct.get("label") or "unknown",
-                        "items": items,
-                        "error": err,
-                    }
-                )
-            GLib.idle_add(self._apply_result, results)
+            items, err = fetch_usage()
+            GLib.idle_add(self._apply_result, items, err)
 
         threading.Thread(target=worker, daemon=True).start()
 
