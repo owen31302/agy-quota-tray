@@ -24,6 +24,8 @@ gi.require_version("AyatanaAppIndicator3", "0.1")
 from gi.repository import AyatanaAppIndicator3 as AppIndicator  # noqa: E402
 from gi.repository import GLib, Gtk  # noqa: E402
 
+from autostart import login_item
+
 APP_ID = "antigravity-quota-tray"
 REFRESH_INTERVAL_SEC = 300  # 5 minutes
 AGY_TIMEOUT_SEC = 30
@@ -132,6 +134,8 @@ class QuotaTrayApp:
         self.menu.append(self.refresh_item)
 
         self.menu.append(Gtk.SeparatorMenuItem())
+
+        self.menu.append(login_item(APP_ID, "Antigravity Quota Tray", __file__, ("PATH",)))
 
         quit_item = Gtk.MenuItem(label="Quit")
         quit_item.connect("activate", self.on_quit_clicked)
