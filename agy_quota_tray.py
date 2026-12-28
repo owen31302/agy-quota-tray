@@ -9,14 +9,14 @@ from __future__ import annotations
 
 import datetime as dt
 import json
-import math
 import os
 import shutil
 import subprocess
 import tempfile
 import threading
-import cairo
 import gi
+
+from tray_icon import draw_quota_icon
 
 gi.require_version("Gtk", "3.0")
 gi.require_version("AyatanaAppIndicator3", "0.1")
@@ -102,76 +102,6 @@ def fetch_usage() -> tuple[list[dict], str | None]:
     return items, None
 
 
-def _hex_to_rgb(hex_color: str) -> tuple[float, float, float]:
-    h = hex_color.lstrip("#")
-    return (
-        int(h[0:2], 16) / 255.0,
-        int(h[2:4], 16) / 255.0,
-        int(h[4:6], 16) / 255.0,
-    )
-
-
-def render_ring_png(
-    percent: float | None,
-    text: str,
-    color: str,
-    slot: int,
-) -> str:
-    """Render a crisp 64x64 transparent-background PNG ring gauge via Cairo."""
-    os.makedirs(ICON_DIR, exist_ok=True)
-    size = 64
-    cx = cy = size / 2.0
-    radius = 25.0
-    stroke = 7.0
-
-    surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, size, size)
-    ctx = cairo.Context(surface)
-    ctx.set_antialias(cairo.ANTIALIAS_BEST)
-
-    # Background track ring (subtle translucent gray)
-    ctx.set_line_width(stroke)
-    ctx.set_source_rgba(0.65, 0.70, 0.78, 0.40)
-    ctx.arc(cx, cy, radius, 0, 2 * math.pi)
-    ctx.stroke()
-
-    # Progress arc
-    clamped = 0.0 if percent is None else max(0.0, min(100.0, percent))
-    if clamped > 0:
-        r, g, b = _hex_to_rgb(color)
-        start_angle = -math.pi / 2.0
-        end_angle = start_angle + (2 * math.pi * clamped / 100.0)
-        ctx.set_line_cap(cairo.LINE_CAP_ROUND)
-        ctx.set_source_rgba(r, g, b, 1.0)
-        ctx.arc(cx, cy, radius, start_angle, end_angle)
-        ctx.stroke()
-
-    # Centered bold number (uses Cairo text extents for exact centering)
-    if len(text) <= 2:
-        font_size = 30.0
-    elif len(text) == 3:
-        font_size = 22.0
-    else:
-        font_size = 17.0
-
-    ctx.select_font_face(
-        "sans-serif",
-        cairo.FONT_SLANT_NORMAL,
-        cairo.FONT_WEIGHT_BOLD,
-    )
-    ctx.set_font_size(font_size)
-    ext = ctx.text_extents(text)
-    tx = cx - (ext.width / 2.0 + ext.x_bearing)
-    ty = cy - (ext.height / 2.0 + ext.y_bearing)
-
-    ctx.set_source_rgba(1.0, 1.0, 1.0, 1.0)
-    ctx.move_to(tx, ty)
-    ctx.show_text(text)
-
-    path = os.path.join(ICON_DIR, f"quota-{slot}.png")
-    surface.write_to_png(path)
-    return path
-
-
 class QuotaTrayApp:
     def __init__(self) -> None:
         self._busy = False
@@ -182,7 +112,7 @@ class QuotaTrayApp:
             AppIndicator.IndicatorCategory.APPLICATION_STATUS,
         )
         self.indicator.set_status(AppIndicator.IndicatorStatus.ACTIVE)
-        self._set_ring_icon(None, "...", "#94a3b8", "Loading")
+        self._set_ring_icon(None, "...", "Loading")
         self.indicator.set_label("", "")
 
         self.menu = Gtk.Menu()
@@ -217,11 +147,12 @@ class QuotaTrayApp:
         self,
         percent: float | None,
         text: str,
-        color: str,
         desc: str,
     ) -> None:
         self._icon_slot = 1 - self._icon_slot
-        icon_path = render_ring_png(percent, text, color, self._icon_slot)
+        os.makedirs(ICON_DIR, exist_ok=True)
+        icon_path = os.path.join(ICON_DIR, f"quota-{self._icon_slot}.png")
+        draw_quota_icon(icon_path, percent, text)
         self.indicator.set_icon_full(icon_path, desc)
 
     def _clear_details(self) -> None:
@@ -237,7 +168,7 @@ class QuotaTrayApp:
 
         if error or not items:
             self.indicator.set_label("", "")
-            self._set_ring_icon(None, "!", "#f59e0b", "Quota Error")
+            self._set_ring_icon(None, "!", "Quota Error")
             self.status_item.set_label(error or "No quota data available")
             self.status_item.show()
             return False
@@ -252,16 +183,16 @@ class QuotaTrayApp:
         if primary_pct is not None:
             pct_text = f"{primary_pct:.0f}"
             if primary_pct <= 15:
-                color, desc = "#ff4d4f", "Low Quota"
+                desc = "Low Quota"
             elif primary_pct <= 35:
-                color, desc = "#fbbf24", "Medium Quota"
+                desc = "Medium Quota"
             else:
-                color, desc = "#4ade80", "Quota OK"
+                desc = "Quota OK"
             self.indicator.set_label("", "")
-            self._set_ring_icon(primary_pct, pct_text, color, desc)
+            self._set_ring_icon(primary_pct, pct_text, desc)
         else:
             self.indicator.set_label("", "")
-            self._set_ring_icon(None, "?", "#94a3b8", "Quota Unknown")
+            self._set_ring_icon(None, "?", "Quota Unknown")
 
         insert_pos = 0
         for it in items:

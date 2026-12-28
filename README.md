@@ -4,11 +4,11 @@ Track Antigravity weekly model quotas in the Pop!_OS COSMIC system tray.
 
 The indicator uses Python 3, GTK 3, AyatanaAppIndicator3, and Cairo.
 
-![Antigravity quota tray on COSMIC showing 34.3% remaining and the reset countdown](docs/agy-tray-menu.jpg)
+![Branded Antigravity quota tray on COSMIC showing 34.3% remaining and the reset countdown](docs/agy-branded-menu.png)
 
 ## Features
 
-- **Crisp dynamic ring gauge**: Renders a transparent-background 64×64 PNG ring icon via `pycairo` (avoids COSMIC symbolic-mask issues that turn solid SVGs white).
+- **Branded quota ring**: The Antigravity badge identifies the tray icon, and the number shows the rounded percentage remaining.
 - **Color-coded thresholds**:
   - Green (`#4ade80`): `> 35%` remaining
   - Amber (`#fbbf24`): `16% – 35%` remaining
