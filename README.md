@@ -13,7 +13,7 @@ The indicator uses Python 3, GTK 3, AyatanaAppIndicator3, and Cairo.
   - Green (`#4ade80`): `> 35%` remaining
   - Amber (`#fbbf24`): `16% – 35%` remaining
   - Red (`#ff4d4f`): `≤ 15%` remaining
-- **Auto-refresh**: Polls `agy usage --json` in a background thread every 5 minutes The **Refresh now** menu item also shows the last successful refresh time.
+- **Auto-refresh**: Polls `agy usage --json` in a background thread every 5 minutes. The **Refresh now** menu item also shows the last successful refresh time.
 - **Zero extra Python packages** on Pop!_OS / Ubuntu desktops with GTK 3, AyatanaAppIndicator3, and `pycairo` installed.
 
 ## Requirements
