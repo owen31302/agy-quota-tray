@@ -24,12 +24,7 @@ Install the system packages on Pop!_OS or Ubuntu:
 sudo apt install python3-gi python3-cairo gir1.2-gtk-3.0 gir1.2-ayatanaappindicator3-0.1
 ```
 
-Clone the repository:
-
-```sh
-git clone https://github.com/owen31302/agy-quota-tray.git
-cd agy-quota-tray
-```
+Download and extract **Source code (tar.gz)** from the [latest release](https://github.com/owen31302/agy-quota-tray/releases/latest). Open a terminal in the extracted directory.
 
 ## Usage
 
@@ -37,6 +32,15 @@ From the project directory, start the tray:
 
 ```sh
 /usr/bin/python3 agy_quota_tray.py
+```
+
+## Development version
+
+Clone the repository if you want to test unreleased changes or contribute:
+
+```sh
+git clone https://github.com/owen31302/agy-quota-tray.git
+cd agy-quota-tray
 ```
 
 ## Refresh behavior
