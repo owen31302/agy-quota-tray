@@ -190,6 +190,8 @@ class QuotaTrayApp:
 
         self.status_item = Gtk.MenuItem(label="Loading quota...")
         self.status_item.set_sensitive(False)
+        self.status_item.set_no_show_all(True)
+        self.status_item.show()
         self.menu.append(self.status_item)
 
         self.sep_top = Gtk.SeparatorMenuItem()

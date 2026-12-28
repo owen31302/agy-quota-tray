@@ -2,6 +2,8 @@
 
 A lightweight Linux system tray indicator for **Antigravity (`agy`)** weekly model quotas, designed for **COSMIC / Wayland** desktops using **Python 3 + GTK 3 + AyatanaAppIndicator3 + Cairo**.
 
+![agy-quota-tray screenshot](docs/screenshot.jpg)
+
 ## Features
 
 - **Crisp dynamic ring gauge**: Renders a transparent-background 64×64 PNG ring icon via `pycairo` (avoids COSMIC symbolic-mask issues that turn solid SVGs white).
