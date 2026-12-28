@@ -34,6 +34,12 @@ From the project directory, start the tray:
 /usr/bin/python3 agy_quota_tray.py
 ```
 
+### Start at login
+
+Open the tray icon menu and check **Start at login** to launch the tray
+automatically when you sign in to Pop!_OS COSMIC. Uncheck it to turn off
+automatic startup. The tray stays open for your current session.
+
 ## Development version
 
 Clone the repository if you want to test unreleased changes or contribute:
