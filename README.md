@@ -1,29 +1,46 @@
-# agy-quota-tray
+# Antigravity Quota Tray
 
-Track Antigravity weekly model quotas in the Pop!_OS COSMIC system tray.
+Track weekly Antigravity model quotas in the Pop!_OS COSMIC system tray.
 
-The indicator uses Python 3, GTK 3, AyatanaAppIndicator3, and Cairo.
-
-![Branded Antigravity quota tray on COSMIC showing 34.3% remaining and the reset countdown](docs/agy-branded-menu.png)
+![Antigravity quota tray showing 34.3% remaining and the reset countdown](docs/agy-branded-menu.png)
 
 ## Features
 
-- **Branded quota ring**: The Antigravity badge identifies the tray icon, and the number shows the rounded percentage remaining.
-- **Color-coded thresholds**:
-  - Green (`#4ade80`): `> 35%` remaining
-  - Amber (`#fbbf24`): `16% – 35%` remaining
-  - Red (`#ff4d4f`): `≤ 15%` remaining
-- **Auto-refresh**: Polls `agy usage --json` in a background thread every 5 minutes. The **Refresh now** menu item also shows the last successful refresh time.
-- **Zero extra Python packages** on Pop!_OS / Ubuntu desktops with GTK 3, AyatanaAppIndicator3, and `pycairo` installed.
+- The Antigravity badge identifies the tray icon. The ring shows the lowest available remaining percentage, rounded to a whole number.
+- Green means above 35% remaining, amber means above 15% through 35%, and red means 15% or less.
+- The menu shows the exact remaining percentage and a reset countdown when available. Model group names appear when multiple quota entries are reported.
 
 ## Requirements
 
-- `agy` CLI installed, logged in, and accessible in `PATH` (or `/home/<user>/.local/bin/agy`)
-- Python 3.10+
-- System packages: `python3-gi`, `gir1.2-gtk-3.0`, `gir1.2-ayatanaappindicator3-0.1`, `python3-cairo`
+- Python 3.10 or later.
+- GTK 3, AyatanaAppIndicator3, and pycairo.
+- The Antigravity CLI (`agy`) on your `PATH`, signed in to your Antigravity account.
+
+## Installation
+
+Install the system packages on Pop!_OS or Ubuntu:
+
+```sh
+sudo apt install python3-gi python3-cairo gir1.2-gtk-3.0 gir1.2-ayatanaappindicator3-0.1
+```
+
+Clone the repository:
+
+```sh
+git clone https://github.com/owen31302/agy-quota-tray.git
+cd agy-quota-tray
+```
 
 ## Usage
 
-```bash
-python3 agy_quota_tray.py &
+From the project directory, start the tray:
+
+```sh
+/usr/bin/python3 agy_quota_tray.py
 ```
+
+## Refresh behavior
+
+The tray reads quota via `agy usage --json` at launch and every five minutes. Select **Refresh now** for an immediate update. The same row shows the last successful refresh time.
+
+If the CLI query fails or returns no quota data, the tray shows an error indicator and the menu explains what happened.
