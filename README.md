@@ -9,7 +9,7 @@ A lightweight Linux system tray indicator for **Antigravity (`agy`)** weekly mod
   - Green (`#4ade80`): `> 35%` remaining
   - Amber (`#fbbf24`): `16% – 35%` remaining
   - Red (`#ff4d4f`): `≤ 15%` remaining
-- **Auto-refresh**: Polls `agy usage --json` in a background thread every 5 minutes (plus a manual **立即重新整理** menu item).
+- **Auto-refresh**: Polls `agy usage --json` in a background thread every 5 minutes (plus a manual **Refresh now** menu item).
 - **Zero extra Python packages** on Pop!_OS / Ubuntu desktops with GTK 3, AyatanaAppIndicator3, and `pycairo` installed.
 
 ## Requirements

@@ -41,15 +41,15 @@ def format_countdown(reset_iso: str) -> str:
         delta = reset_time - now
         total_sec = int(delta.total_seconds())
         if total_sec <= 0:
-            return "即將重置"
+            return "Resetting soon"
         days, rem = divmod(total_sec, 86400)
         hours, rem = divmod(rem, 3600)
         minutes, _ = divmod(rem, 60)
         if days > 0:
-            return f"{days} 天 {hours} 小時"
+            return f"{days}d {hours}h"
         if hours > 0:
-            return f"{hours} 小時 {minutes} 分"
-        return f"{minutes} 分鐘"
+            return f"{hours}h {minutes}m"
+        return f"{minutes}m"
     except Exception:
         return reset_iso
 
@@ -65,20 +65,20 @@ def fetch_usage() -> tuple[list[dict], str | None]:
             check=False,
         )
     except Exception as exc:
-        return [], f"執行失敗: {exc}"
+        return [], f"Exec failed: {exc}"
 
     if proc.returncode != 0:
         err = (proc.stderr or proc.stdout or "").strip().splitlines()
         msg = err[-1] if err else f"exit code {proc.returncode}"
-        return [], f"查詢失敗: {msg}"
+        return [], f"Query failed: {msg}"
 
     try:
         payload = json.loads(proc.stdout)
     except json.JSONDecodeError as exc:
-        return [], f"JSON 解析失敗: {exc}"
+        return [], f"JSON parse error: {exc}"
 
     if payload.get("status") != "SUCCESS":
-        return [], f"狀態異常: {payload.get('status')}"
+        return [], f"Unexpected status: {payload.get('status')}"
 
     groups = (
         payload.get("command", {})
@@ -188,24 +188,24 @@ class QuotaTrayApp:
         self.menu = Gtk.Menu()
         self.detail_items: list[Gtk.MenuItem] = []
 
-        self.status_item = Gtk.MenuItem(label="正在讀取額度...")
+        self.status_item = Gtk.MenuItem(label="Loading quota...")
         self.status_item.set_sensitive(False)
         self.menu.append(self.status_item)
 
         self.sep_top = Gtk.SeparatorMenuItem()
         self.menu.append(self.sep_top)
 
-        self.updated_item = Gtk.MenuItem(label="上次更新: --")
+        self.updated_item = Gtk.MenuItem(label="Last updated: --")
         self.updated_item.set_sensitive(False)
         self.menu.append(self.updated_item)
 
-        self.refresh_item = Gtk.MenuItem(label="立即重新整理")
+        self.refresh_item = Gtk.MenuItem(label="Refresh now")
         self.refresh_item.connect("activate", self.on_refresh_clicked)
         self.menu.append(self.refresh_item)
 
         self.menu.append(Gtk.SeparatorMenuItem())
 
-        quit_item = Gtk.MenuItem(label="結束")
+        quit_item = Gtk.MenuItem(label="Quit")
         quit_item.connect("activate", self.on_quit_clicked)
         self.menu.append(quit_item)
 
@@ -235,14 +235,14 @@ class QuotaTrayApp:
         self._busy = False
         self.refresh_item.set_sensitive(True)
         now_str = dt.datetime.now().strftime("%H:%M:%S")
-        self.updated_item.set_label(f"上次更新: {now_str}")
+        self.updated_item.set_label(f"Last updated: {now_str}")
 
         self._clear_details()
 
         if error or not items:
             self.indicator.set_label("", "")
             self._set_ring_icon(None, "!", "#f59e0b", "Quota Error")
-            self.status_item.set_label(error or "無可用額度資訊")
+            self.status_item.set_label(error or "No quota data available")
             self.status_item.show()
             return False
 
@@ -276,7 +276,7 @@ class QuotaTrayApp:
 
             if it["reset_time"]:
                 countdown = format_countdown(it["reset_time"])
-                line2 = Gtk.MenuItem(label=f"  └ 重置倒數: {countdown}")
+                line2 = Gtk.MenuItem(label=f"  └ Resets in: {countdown}")
                 line2.set_sensitive(False)
                 self.menu.insert(line2, insert_pos)
                 self.detail_items.append(line2)
